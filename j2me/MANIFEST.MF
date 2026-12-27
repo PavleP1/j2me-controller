@@ -1,0 +1,6 @@
+MIDlet-Name: J2ME Controller Tester
+MIDlet-Version: 1.0.0
+MIDlet-Vendor: PavleP1
+MIDlet-1: Controller Tester, , com.pavlep1.j2mecontroller.ControllerTester
+MicroEdition-Profile: MIDP-2.0
+MicroEdition-Configuration: CLDC-1.1
