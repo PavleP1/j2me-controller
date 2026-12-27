@@ -1,48 +1,52 @@
 # J2ME Controller Bridge
 
-A cross-generation controller input bridge for Nokia Java ME phones, starting with the Nokia E72 and later targeting the Nokia 2700 Classic.
-
-The first target controller is the Xbox Series X|S Bluetooth controller (Model 1914, with the Share button).
+Cross-platform local Bluetooth controller bridge for Nokia Java ME phones, starting with the Nokia E72. The Android phone receives a paired gamepad through Android's input system and forwards its state to the Nokia over Bluetooth Classic RFCOMM/SPP.
 
 ## Architecture
 
 ```text
 Xbox Series controller
-        │ Bluetooth LE / HID (paired by Android)
-        ▼
+        | Bluetooth (paired in Android settings)
+        v
 Android bridge app
-        │ Bluetooth Classic RFCOMM (SPP)
-        ▼
-Nokia E72 J2ME tester
+        | Bluetooth Classic RFCOMM / SPP
+        v
+Nokia E72 J2ME controller tester
 ```
 
-The Nokia E72 supports Bluetooth Classic but not Bluetooth Low Energy. The Android phone therefore acts as the BLE-capable controller host and forwards normalized input events to the Nokia over an RFCOMM serial connection.
+The Android app does not implement the controller's BLE protocol. Pair the controller with Android first; Android must expose it as a gamepad/input device. The Share button is OS- and firmware-dependent and must be verified on the actual phone.
 
-## Modules
+## Repository layout
 
-- `android-bridge/` — Android application. Receives controller key/axis events exposed by Android's input system and forwards them over RFCOMM.
-- `nokia-j2me/` — Java ME application for the E72. Connects to the bridge, parses input packets, and displays live controller state.
-- `protocol/` — versioned wire protocol shared by both applications.
-- `docs/` — pairing, testing, compatibility, and build notes.
+- `android/` — Kotlin Android app; foreground RFCOMM server and live input diagnostics.
+- `j2me/` — MIDP 2.0 / CLDC 1.1 tester for phones with JSR-82 Bluetooth APIs.
+- `protocol/PROTOCOL.md` — version 1 wire protocol and button/axis mapping.
 
-## Important compatibility note
+## Android build
 
-The Xbox Series controller must first be paired with Android in Android Bluetooth settings. Android must expose it as a game controller/input device. The bridge does not attempt to implement Microsoft's controller BLE HID/GATT protocol itself.
+Open the repository root in Android Studio and let Gradle sync. Run the `android` application module on an Android 6.0+ device. On Android 12+, grant the requested Nearby devices/Bluetooth permissions. Pair the Xbox controller in Android settings, open the app, and tap **Start Bluetooth server**. Keep the app in the foreground while testing.
 
-The Share button is controller/firmware/Android dependent: Android may expose it as a key event, map it to a system action, or suppress it. The tester will report it if the OS delivers it; this must be verified on the actual controller and Android version.
+The Android app advertises the Serial Port Profile service named **J2ME Controller Bridge** with the standard SPP UUID. The Nokia searches nearby devices for that service.
 
-## Development status
+## Nokia build
 
-- [x] Repository and protocol architecture
-- [ ] Android controller input receiver
-- [ ] Android RFCOMM forwarding server
-- [ ] Nokia E72 JSR-82 client and tester UI
+Compile `j2me/src/com/pavlep1/j2mecontroller/ControllerTester.java` with a Java ME toolchain providing MIDP 2.0, CLDC 1.1, and JSR-82 (Bluetooth API). Package it as a MIDlet with the MIDlet class `com.pavlep1.j2mecontroller.ControllerTester`. On the E72, allow Bluetooth discovery and connection when prompted, start the Android server first, then press **Search** in the MIDlet.
+
+JSR-82 availability and permission prompts vary by phone firmware. This source is a first hardware-test implementation; it has not yet been verified on a physical E72 or built against a specific Nokia SDK.
+
+## Protocol
+
+See [protocol/PROTOCOL.md](protocol/PROTOCOL.md). Android sends complete controller snapshots at 20 Hz. Stick axes use -1000..1000 and triggers use 0..1000. The Nokia tester shows the live state and has a second information page.
+
+## Current status
+
+- [x] Shared protocol definition
+- [x] Android project and RFCOMM server source
+- [x] Android gamepad key/axis diagnostics
+- [x] Nokia JSR-82 discovery/client/tester source
+- [ ] Android build verification
+- [ ] Nokia SDK compilation and physical E72 test
+- [ ] Share button verification
 - [ ] Nokia 2700 Classic compatibility pass
-- [ ] End-to-end hardware testing
 
-## Build targets
-
-- Android: Android Studio / Gradle, Kotlin.
-- Nokia: Java ME SDK or compatible J2ME toolchain; MIDP 2.0 and CLDC 1.1 where supported.
-
-No online account or internet connection is required for gameplay. The bridge is local Bluetooth only.
+No cloud service or internet connection is used for the Bluetooth bridge.
