@@ -22,7 +22,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from io import BytesIO
 data = Path("sun_java_wireless_toolkit-2.5.2_01-linuxi486.bin.sh").read_bytes()
-needle = b"PK\\x03\\x04"
+needle = b"PK\x03\x04"
 pos = 0
 while True:
     pos = data.find(needle, pos)
