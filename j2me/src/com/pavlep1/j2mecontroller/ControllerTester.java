@@ -158,6 +158,20 @@ public final class ControllerTester extends MIDlet implements DiscoveryListener 
                         public void run() { readLoop(); }
                     });
                     reader.start();
+                    new Thread(new Runnable() {
+                        public void run() {
+                            while (running) {
+                                try { Thread.sleep(500); } catch (InterruptedException e) {}
+                                if (running && lastPacket != 0 &&
+                                    System.currentTimeMillis() - lastPacket > 2500) {
+                                    buttons = 0;
+                                    lx = ly = rx = ry = lt = rt = 0;
+                                    status = "No controller data (stale)";
+                                    canvas.repaint();
+                                }
+                            }
+                        }
+                    }).start();
                 } catch (Exception e) {
                     status = "Connect failed: " + e.toString();
                     disconnect();
@@ -184,6 +198,9 @@ public final class ControllerTester extends MIDlet implements DiscoveryListener 
             if (running) status = "Connection lost";
         }
         running = false;
+        buttons = 0;
+        lx = ly = rx = ry = lt = rt = 0;
+        lastPacket = 0;
         closeStreams();
         canvas.repaint();
     }
