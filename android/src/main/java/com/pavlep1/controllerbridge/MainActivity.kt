@@ -247,9 +247,11 @@ class MainActivity : Activity() {
     private fun postStatus(value: String) = runOnUiThread { setStatus(value) }
 
     private fun showInputDevices() {
-        val names = InputDevice.getDeviceIds().mapNotNull { id ->
-            InputDevice.getDevice(id)?.let { device ->
-                "${device.name} (id $id, sources=0x${device.sources.toString(16)})"
+        val names = ArrayList<String>()
+        for (id in InputDevice.getDeviceIds()) {
+            val device = InputDevice.getDevice(id)
+            if (device != null) {
+                names.add("${device.name} (id $id, sources=0x${device.sources.toString(16)})")
             }
         }
         deviceText?.text = if (names.isEmpty()) "Input devices: none detected" else "Input devices:\n" + names.joinToString("\n")
