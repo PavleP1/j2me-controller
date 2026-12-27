@@ -140,7 +140,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_BT && grantResults.isNotEmpty() &&
             grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-            startBridge()
+            requestBluetoothAndStart()
         } else if (requestCode == REQUEST_BT) {
             setStatus("Bluetooth permissions were not granted")
         }
