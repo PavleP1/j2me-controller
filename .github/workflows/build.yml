@@ -1,0 +1,73 @@
+name: Build Android APK and Nokia J2ME JAR
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build debug APK
+        run: gradle --no-daemon :android:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControllerBridge-Android-APK
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  nokia-j2me:
+    name: Build Nokia E72 MIDlet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build J2ME toolchain container
+        run: docker build -t j2me-build https://github.com/mgruszkiewicz/docker-j2me-build.git
+
+      - name: Compile, preverify and package MIDlet
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -e GITHUB_WORKSPACE=/workspace \
+            j2me-build bash -lc "bash scripts/build-j2me.sh"
+
+      - name: Upload Nokia JAR and JAD
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControllerTester-Nokia-J2ME
+          path: |
+            j2me/dist/ControllerTester.jar
+            j2me/dist/ControllerTester.jad
+          if-no-files-found: error
+          retention-days: 30
