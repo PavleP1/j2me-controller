@@ -12,13 +12,33 @@ RUN wget -q "https://repo.huaweicloud.com/java/jdk/8u202-b08/jdk-8u202-linux-i58
     && tar -xzf jdk-8u202-linux-i586.tar.gz \
     && rm jdk-8u202-linux-i586.tar.gz
 
-# Oracle's legacy installer has a variable-length self-extracting header.
-# Locate the ZIP signature instead of relying on a hard-coded byte offset.
+# Download Oracle's self-extracting WTK archive and locate the actual ZIP
+# start by validating candidate offsets; the installer header changes.
 RUN wget -q --no-cookies --no-check-certificate \
       --header "Cookie: oraclelicense=accept-securebackup-cookie" \
       "https://download.oracle.com/otn-pub/java/sun_java_wireless_toolkit/2.5.2_01/sun_java_wireless_toolkit-2.5.2_01-linuxi486.bin.sh" \
-    && python3 -c "from pathlib import Path; p=Path('sun_java_wireless_toolkit-2.5.2_01-linuxi486.bin.sh'); b=p.read_bytes(); i=b.find(b'PK\\x03\\x04'); assert i >= 0, 'WTK installer did not contain a ZIP payload'; Path('wtk.zip').write_bytes(b[i:])" \
-    && mkdir -p wtk && unzip -q wtk.zip -d wtk/ \
+    && python3 - <<'PY'
+from pathlib import Path
+from zipfile import ZipFile
+from io import BytesIO
+data = Path("sun_java_wireless_toolkit-2.5.2_01-linuxi486.bin.sh").read_bytes()
+needle = b"PK\\x03\\x04"
+pos = 0
+while True:
+    pos = data.find(needle, pos)
+    if pos < 0:
+        raise SystemExit("No valid ZIP payload found in Oracle WTK installer")
+    candidate = BytesIO(data[pos:])
+    try:
+        with ZipFile(candidate) as archive:
+            archive.infolist()
+        Path("wtk.zip").write_bytes(data[pos:])
+        print("Found valid WTK ZIP payload at byte", pos)
+        break
+    except Exception:
+        pos += 1
+PY
+RUN mkdir -p /opt/j2me/wtk && unzip -q wtk.zip -d /opt/j2me/wtk/ \
     && rm sun_java_wireless_toolkit-2.5.2_01-linuxi486.bin.sh wtk.zip
 
 ENV JAVA_HOME=/opt/j2me/jdk1.8.0_202
