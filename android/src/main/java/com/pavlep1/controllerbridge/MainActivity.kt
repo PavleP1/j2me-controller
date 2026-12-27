@@ -264,8 +264,8 @@ class MainActivity : Activity() {
                 ?: event.getAxisValue(MotionEvent.AXIS_RY))
             lt = normalizeTrigger(event.getAxisValue(MotionEvent.AXIS_LTRIGGER))
             rt = normalizeTrigger(event.getAxisValue(MotionEvent.AXIS_RTRIGGER))
-            if (lt == 0) lt = normalizeTrigger((event.getAxisValue(MotionEvent.AXIS_BRAKE) + 1f) / 2f)
-            if (rt == 0) rt = normalizeTrigger((event.getAxisValue(MotionEvent.AXIS_GAS) + 1f) / 2f)
+            if (lt == 0) lt = normalizeTrigger(event.getAxisValue(MotionEvent.AXIS_BRAKE))
+            if (rt == 0) rt = normalizeTrigger(event.getAxisValue(MotionEvent.AXIS_GAS))
         }
         lastKey = "Motion input from ${device.name}"
     }
@@ -306,6 +306,8 @@ class MainActivity : Activity() {
         KeyEvent.KEYCODE_DPAD_DOWN -> 1L shl 11
         KeyEvent.KEYCODE_DPAD_LEFT -> 1L shl 12
         KeyEvent.KEYCODE_DPAD_RIGHT -> 1L shl 13
+        KeyEvent.KEYCODE_BUTTON_MODE -> 1L shl 14
+        KeyEvent.KEYCODE_HOME -> 1L shl 15
         else -> 0L
     }
 
