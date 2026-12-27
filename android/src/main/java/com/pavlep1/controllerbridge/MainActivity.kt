@@ -111,18 +111,29 @@ class MainActivity : Activity() {
     private fun hasBluetoothPermissions(): Boolean {
         return android.os.Build.VERSION.SDK_INT < 31 ||
             (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
-             checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED)
+             checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
+             checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED)
     }
 
     private fun requestBluetoothAndStart() {
         if (android.os.Build.VERSION.SDK_INT >= 31 && !hasBluetoothPermissions()) {
             requestPermissions(
-                arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN),
+                arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE),
                 REQUEST_BT
             )
             return
         }
-        startBridge()
+        val discoverable = android.content.Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+        discoverable.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+        startActivityForResult(discoverable, 42)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 42) {
+            if (resultCode == Activity.RESULT_OK) startBridge()
+            else setStatus("Discoverability was declined; the Nokia may not find this phone")
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
