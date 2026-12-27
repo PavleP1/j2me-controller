@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build J2ME toolchain container
-        run: docker build -t j2me-build https://github.com/mgruszkiewicz/docker-j2me-build.git
+        run: docker build -f j2me/Dockerfile -t j2me-build .
 
       - name: Compile, preverify and package MIDlet
         run: |
